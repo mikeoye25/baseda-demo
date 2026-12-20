@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baseda Demo — Joel&#39;s 30th Birthday</title>
+<style>
+  :root {
+    --bg: #f5f5f5; --surface: #fff; --primary: #1a73e8; --primary-light: #e8f0fe;
+    --text: #1a1a1a; --text-secondary: #5f6368; --border: #e0e0e0;
+    --green: #0d9488; --green-bg: #f0fdfa; --amber: #d97706; --amber-bg: #fffbeb;
+    --red: #dc2626; --red-bg: #fef2f2; --purple: #7c3aed;
+    --radius: 12px; --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #111827; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; padding: 24px 16px; }
+
+  .demo-wrapper { width: 100%; max-width: 420px; }
+
+  /* Role selector */
+  .role-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+  .role-btn { flex: 1; padding: 10px 8px; border: 2px solid #374151; border-radius: 10px; background: #1f2937; color: #9ca3af; font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; transition: all 0.2s; }
+  .role-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .role-btn:hover:not(.active) { border-color: #6b7280; color: #d1d5db; }
+  .role-label { display: block; font-size: 10px; font-weight: 400; opacity: 0.7; margin-top: 2px; }
+
+  /* Phone frame */
+  .phone { background: var(--bg); border-radius: 32px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.5); border: 3px solid #374151; }
+  .status-bar { background: var(--primary); padding: 8px 20px 0; display: flex; justify-content: space-between; color: #fff; font-size: 11px; font-weight: 600; }
+  .header { background: var(--primary); color: #fff; padding: 12px 20px 16px; }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .header .subtitle { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+  .header .role-badge { display: inline-block; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-top: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Content */
+  .content { padding: 16px; max-height: 580px; overflow-y: auto; }
+  .content::-webkit-scrollbar { width: 0; }
+
+  /* Cards */
+  .card { background: var(--surface); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .card-title .icon { font-size: 16px; }
+
+  /* Event details */
+  .detail-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+  .detail-row:last-child { border: none; }
+  .detail-label { color: var(--text-secondary); min-width: 80px; }
+  .detail-value { color: var(--text); font-weight: 500; flex: 1; }
+
+  /* RSVP */
+  .rsvp-bar { display: flex; gap: 6px; margin-top: 8px; }
+  .rsvp-pill { flex: 1; padding: 8px; border-radius: 8px; text-align: center; font-size: 12px; font-weight: 600; border: 2px solid var(--border); color: var(--text-secondary); cursor: pointer; transition: all 0.2s; }
+  .rsvp-pill.active-going { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .rsvp-pill.active-maybe { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .rsvp-count { font-size: 11px; color: var(--text-secondary); margin-top: 8px; text-align: center; }
+
+  /* Guest list */
+  .guest { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+  .guest:last-child { border: none; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #fff; }
+  .guest-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .guest-role { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 600; text-transform: uppercase; }
+  .guest-rsvp { font-size: 11px; }
+  .role-owner { background: #ede9fe; color: var(--purple); }
+  .role-admin { background: var(--primary-light); color: var(--primary); }
+
+  /* Contribution card */
+  .contrib-amount { font-size: 24px; font-weight: 800; color: var(--text); }
+  .contrib-purpose { font-size: 12px; color: var(--text-secondary); margin: 4px 0 12px; padding: 8px; background: #f9fafb; border-radius: 8px; border-left: 3px solid var(--primary); }
+  .bank-details { background: #f9fafb; border-radius: 8px; padding: 12px; margin-top: 8px; }
+  .bank-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; }
+  .bank-label { color: var(--text-secondary); }
+  .bank-value { font-weight: 600; color: var(--text); }
+  .copy-btn { background: var(--primary-light); color: var(--primary); border: none; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; margin-left: 6px; }
+
+  /* Payment status badges */
+  .status-badge { font-size: 11px; padding: 3px 10px; border-radius: 10px; font-weight: 600; }
+  .status-unpaid { background: #f3f4f6; color: #6b7280; }
+  .status-reported { background: var(--amber-bg); color: var(--amber); }
+  .status-part { background: var(--primary-light); color: var(--primary); }
+  .status-fully { background: var(--green-bg); color: var(--green); }
+
+  /* Payment list */
+  .payment-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+  .payment-row:last-child { border: none; }
+  .payment-name { font-size: 13px; font-weight: 500; }
+  .payment-amount { font-size: 13px; font-weight: 600; }
+
+  /* Ledger (admin) */
+  .ledger-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .ledger-stat { text-align: center; padding: 8px; background: #f9fafb; border-radius: 8px; }
+  .ledger-stat .value { font-size: 16px; font-weight: 700; }
+  .ledger-stat .label { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Assignments */
+  .assignment { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+  .assignment:last-child { border: none; }
+  .assignment-title { font-size: 13px; font-weight: 500; flex: 1; }
+  .assignment-qty { font-size: 11px; color: var(--text-secondary); }
+  .claim-btn { background: var(--primary); color: #fff; border: none; padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+  .claim-btn.claimed { background: var(--green-bg); color: var(--green); }
+
+  /* Expenditure */
+  .expense-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f3f4f6; }
+  .expense-row:last-child { border: none; }
+  .expense-desc { font-size: 13px; font-weight: 500; }
+  .expense-meta { font-size: 11px; color: var(--text-secondary); }
+  .expense-amount { font-size: 13px; font-weight: 700; text-align: right; }
+  .expense-date { font-size: 10px; color: var(--text-secondary); }
+  .edited-label { font-size: 9px; color: var(--amber); font-weight: 600; }
+
+  /* Poll */
+  .poll-option { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
+  .poll-radio { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .poll-radio.checked { border-color: var(--primary); }
+  .poll-radio.checked::after { content: ''; width: 10px; height: 10px; background: var(--primary); border-radius: 50%; }
+  .poll-label { font-size: 13px; flex: 1; }
+  .poll-count { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+  .poll-bar-bg { height: 4px; background: #f3f4f6; border-radius: 2px; margin-top: 4px; }
+  .poll-bar { height: 4px; background: var(--primary); border-radius: 2px; }
+
+  /* Action buttons */
+  .action-btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
+  .action-btn.primary { background: var(--primary); color: #fff; }
+  .action-btn.secondary { background: var(--primary-light); color: var(--primary); }
+  .action-btn.success { background: var(--green); color: #fff; }
+  .action-btn.small { padding: 8px 14px; font-size: 12px; width: auto; margin: 0; }
+
+  /* Bottom bar */
+  .bottom-bar { background: var(--surface); border-top: 1px solid var(--border); padding: 10px 20px 24px; display: flex; justify-content: space-around; }
+  .nav-item { text-align: center; font-size: 10px; color: var(--text-secondary); cursor: pointer; }
+  .nav-item.active { color: var(--primary); }
+  .nav-icon { font-size: 20px; margin-bottom: 2px; }
+
+  /* Admin-only sections */
+  .admin-only { border: 1px dashed var(--primary); border-radius: var(--radius); position: relative; }
+  .admin-only::before { content: 'Admin'; position: absolute; top: -8px; right: 12px; background: var(--primary); color: #fff; font-size: 9px; padding: 1px 8px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+  .owner-only::before { content: 'Owner only'; background: var(--purple); }
+
+  /* Tabs within cards */
+  .card-tabs { display: flex; gap: 0; margin: -16px -16px 12px; border-bottom: 1px solid var(--border); }
+  .card-tab { flex: 1; padding: 10px; text-align: center; font-size: 12px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; }
+  .card-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+  /* I've paid button */
+  .ive-paid { background: var(--green); color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 10px; }
+  .ive-paid.reported { background: var(--amber-bg); color: var(--amber); border: 2px solid var(--amber); }
+
+  /* WhatsApp summary */
+  .wa-summary { background: #dcf8c6; border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.6; color: #111; font-family: monospace; white-space: pre-line; }
+  .wa-btn { background: #25d366; color: #fff; border: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; width: 100%; margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+  .section-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; }
+
+  /* Notice banner */
+  .notice { background: var(--amber-bg); border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #92400e; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+  /* Responsive */
+  @media (max-width: 460px) { body { padding: 12px 8px; } .demo-wrapper { max-width: 100%; } }
+</style>
+</head>
+<body>
+
+<div class="demo-wrapper">
+  <div class="role-selector">
+    <button class="role-btn active" onclick="showRole('owner')">
+      👑 Dami<span class="role-label">Owner</span>
+    </button>
+    <button class="role-btn" onclick="showRole('admin')">
+      🛡️ Lekan<span class="role-label">Admin</span>
+    </button>
+    <button class="role-btn" onclick="showRole('member')">
+      👤 Timi<span class="role-label">Member</span>
+    </button>
+  </div>
+
+  <div class="phone">
+    <div class="status-bar">
+      <span>9:41</span>
+      <span>🔋 85%</span>
+    </div>
+
+    <!-- ===== OWNER VIEW ===== -->
+    <div id="view-owner">
+      <div class="header">
+        <h1>🎂 Joel's 30th Birthday</h1>
+        <div class="subtitle">Saturday, 23 January 2027 · Ikeja, Lagos</div>
+        <div class="role-badge">👑 Owner</div>
+      </div>
+      <div class="content">
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Event Details</div>
+          <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">Sat 23 Jan 2027</span></div>
+          <div class="detail-row"><span class="detail-label">Time</span><span class="detail-value">4:00 PM</span></div>
+          <div class="detail-row"><span class="detail-label">Venue</span><span class="detail-value">The Place, Ikeja 📍</span></div>
+          <div class="detail-row"><span class="detail-label">Dress code</span><span class="detail-value">White & Gold</span></div>
+          <div class="detail-row"><span class="detail-label">Join</span><span class="detail-value">Anyone with the link</span></div>
+          <button class="action-btn secondary small" style="margin-top:8px">✏️ Edit details</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📊</span> RSVP · <span style="color:var(--green)">9 Going</span></div>
+          <div class="rsvp-bar">
+            <div class="rsvp-pill active-going">✅ Going<br><b>9</b></div>
+            <div class="rsvp-pill active-maybe">🤔 Maybe<br><b>2</b></div>
+            <div class="rsvp-pill">❌ Not going<br><b>1</b></div>
+          </div>
+          <div class="rsvp-count">13 invited · 1 pending</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">👥</span> Guest List</div>
+          <div class="guest"><div class="avatar" style="background:var(--purple)">D</div><span class="guest-name">Dami</span><span class="guest-role role-owner">Owner</span><span class="guest-rsvp">✅</span></div>
+          <div class="guest"><div class="avatar" style="background:var(--primary)">L</div><span class="guest-name">Lekan</span><span class="guest-role role-admin">Admin</span><span class="guest-rsvp">✅</span></div>
+          <div class="guest"><div class="avatar" style="background:#0d9488">J</div><span class="guest-name">Joel ⭐</span><span class="status-badge" style="background:#f3f4f6;color:#6b7280;font-size:10px">Exempt</span><span class="guest-rsvp">✅</span></div>
+          <div class="guest"><div class="avatar" style="background:#d97706">T</div><span class="guest-name">Timi</span><span class="guest-rsvp">✅</span></div>
+          <div class="guest"><div class="avatar" style="background:#dc2626">A</div><span class="guest-name">Ayo</span><span class="guest-rsvp">🤔</span></div>
+          <div style="font-size:12px;color:var(--text-secondary);text-align:center;padding:8px">+ 8 more</div>
+          <button class="action-btn secondary small">➕ Add / invite members</button>
+        </div>
+
+        <div class="section-label">💰 Contributions (Admin)</div>
+
+        <div class="card admin-only">
+          <div class="card-title"><span class="icon">⚙️</span> Contribution Setup</div>
+          <div class="contrib-amount">₦15,000 <span style="font-size:13px;font-weight:400;color:var(--text-secondary)">per person</span></div>
+          <div class="contrib-purpose">🎯 For venue booking, food, drinks, cake and decorations for Joel's 30th surprise party</div>
+          <div class="bank-details">
+            <div class="bank-row"><span class="bank-label">Bank</span><span class="bank-value">GTBank</span></div>
+            <div class="bank-row"><span class="bank-label">Account</span><span class="bank-value">Damilola Adeyemi</span></div>
+            <div class="bank-row"><span class="bank-label">Number</span><span class="bank-value">0123456789 <button class="copy-btn">Copy</button></span></div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:10px">
+            <button class="action-btn secondary small" style="flex:1">✏️ Edit setup</button>
+            <button class="action-btn secondary small" style="flex:1">🔀 Installments: ON</button>
+          </div>
+        </div>
+
+        <div class="card admin-only">
+          <div class="card-title"><span class="icon">📒</span> Admin Ledger</div>
+          <div class="ledger-summary">
+            <div class="ledger-stat"><div class="value" style="color:var(--primary)">₦180K</div><div class="label">Expected</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--green)">₦95K</div><div class="label">Received</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--amber)">₦85K</div><div class="label">Outstanding</div></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Timi</div><div style="font-size:10px;color:var(--amber)">⚡ Reported · awaiting confirmation</div></div>
+            <div><span class="status-badge status-reported">Reported</span></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Chidi</div></div>
+            <div><span class="status-badge status-fully">Fully paid</span></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Bola</div></div>
+            <div><div class="payment-amount" style="color:var(--primary)">₦10,000</div><span class="status-badge status-part">Part paid</span></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Femi</div></div>
+            <div><span class="status-badge status-unpaid">Unpaid</span></div>
+          </div>
+          <button class="action-btn primary small" style="margin-top:8px">✅ Record payment</button>
+        </div>
+
+        <div class="card admin-only">
+          <div class="card-title"><span class="icon">💸</span> Expenditure</div>
+          <div class="ledger-summary" style="grid-template-columns:1fr 1fr">
+            <div class="ledger-stat"><div class="value" style="color:var(--green)">₦95,000</div><div class="label">Total collected</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--red)">₦72,000</div><div class="label">Total spent</div></div>
+          </div>
+          <div style="text-align:center;font-size:14px;font-weight:700;color:var(--green);margin-bottom:8px">Balance: ₦23,000</div>
+          <div class="expense-row">
+            <div><div class="expense-desc">Venue deposit</div><div class="expense-meta">Venue · 15 Jan</div></div>
+            <div class="expense-amount">₦40,000</div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">DJ booking</div><div class="expense-meta">Entertainment · 18 Jan</div></div>
+            <div class="expense-amount">₦20,000</div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">Cake order <span class="edited-label">Edited</span></div><div class="expense-meta">Food · 19 Jan</div></div>
+            <div class="expense-amount">₦12,000</div>
+          </div>
+          <button class="action-btn primary small" style="margin-top:8px">➕ Add expenditure</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🎁</span> Assignments</div>
+          <div class="assignment"><span class="assignment-title">🍰 Birthday cake</span><span class="assignment-qty">×1</span><span class="status-badge status-part">Bought</span></div>
+          <div class="assignment"><span class="assignment-title">🎈 Balloons & decor</span><span class="assignment-qty">×1</span><span class="status-badge status-fully">Delivered</span></div>
+          <div class="assignment"><span class="assignment-title">📸 Photographer</span><span class="assignment-qty">×1</span><span class="status-badge status-unpaid">Pending</span></div>
+          <div class="assignment"><span class="assignment-title">🥤 Drinks (soft)</span><span class="assignment-qty">×2</span><span class="status-badge status-reported">Bringing</span></div>
+          <button class="action-btn secondary small" style="margin-top:8px">➕ Add item</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🗳️</span> Polls</div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">Best venue option?</div>
+          <div class="poll-option"><div class="poll-radio checked"></div><span class="poll-label">The Place, Ikeja</span><span class="poll-count">7</span></div>
+          <div class="poll-bar-bg"><div class="poll-bar" style="width:70%"></div></div>
+          <div class="poll-option"><div class="poll-radio"></div><span class="poll-label">Lekki Leisure</span><span class="poll-count">3</span></div>
+          <div class="poll-bar-bg"><div class="poll-bar" style="width:30%"></div></div>
+          <button class="action-btn secondary small" style="margin-top:8px">➕ Create poll</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📲</span> WhatsApp Summary</div>
+          <div class="wa-summary">🎂 Joel's 30th Birthday
+📅 Sat 23 Jan · 4PM
+📍 The Place, Ikeja
+
+✅ 9 Going · 🤔 2 Maybe · 1 Pending
+🎁 3 of 4 items claimed
+💰 7 of 12 fully paid
+
+🔗 baseda.app/p/j30bday</div>
+          <button class="wa-btn">📤 Share to WhatsApp</button>
+        </div>
+
+        <div class="section-label" style="color:var(--purple)">👑 Owner Only</div>
+
+        <div class="card admin-only owner-only">
+          <div class="card-title"><span class="icon">⚠️</span> Danger Zone</div>
+          <button class="action-btn small" style="background:var(--red-bg);color:var(--red);border:1px solid var(--red)">🗑️ Delete event</button>
+          <button class="action-btn small secondary" style="margin-top:6px">🔄 Transfer ownership</button>
+        </div>
+
+        <div style="height:16px"></div>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="nav-item active"><div class="nav-icon">🏠</div>Event</div>
+        <div class="nav-item"><div class="nav-icon">👥</div>Guests</div>
+        <div class="nav-item"><div class="nav-icon">💰</div>Money</div>
+        <div class="nav-item"><div class="nav-icon">🎁</div>Items</div>
+        <div class="nav-item"><div class="nav-icon">📤</div>Share</div>
+      </div>
+    </div>
+
+    <!-- ===== ADMIN VIEW ===== -->
+    <div id="view-admin" style="display:none">
+      <div class="header">
+        <h1>🎂 Joel's 30th Birthday</h1>
+        <div class="subtitle">Saturday, 23 January 2027 · Ikeja, Lagos</div>
+        <div class="role-badge">🛡️ Admin (Co-organizer)</div>
+      </div>
+      <div class="content">
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Event Details</div>
+          <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">Sat 23 Jan 2027</span></div>
+          <div class="detail-row"><span class="detail-label">Time</span><span class="detail-value">4:00 PM</span></div>
+          <div class="detail-row"><span class="detail-label">Venue</span><span class="detail-value">The Place, Ikeja 📍</span></div>
+          <div class="detail-row"><span class="detail-label">Dress code</span><span class="detail-value">White & Gold</span></div>
+          <button class="action-btn secondary small" style="margin-top:8px">✏️ Edit details</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📊</span> RSVP</div>
+          <div class="rsvp-bar">
+            <div class="rsvp-pill active-going">✅ Going<br><b>9</b></div>
+            <div class="rsvp-pill">🤔 Maybe<br><b>2</b></div>
+            <div class="rsvp-pill">❌ Not going<br><b>1</b></div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--text-secondary)">Your RSVP: <b style="color:var(--green)">Going ✅</b></div>
+        </div>
+
+        <div class="section-label">💰 Contributions (Admin view)</div>
+
+        <div class="card admin-only">
+          <div class="card-title"><span class="icon">📒</span> Admin Ledger</div>
+          <div class="ledger-summary">
+            <div class="ledger-stat"><div class="value" style="color:var(--primary)">₦180K</div><div class="label">Expected</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--green)">₦95K</div><div class="label">Received</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--amber)">₦85K</div><div class="label">Outstanding</div></div>
+          </div>
+          <div class="notice">⚡ Timi reported "I've paid" — awaiting your confirmation</div>
+          <div class="payment-row">
+            <div><div class="payment-name">Timi</div><div style="font-size:10px;color:var(--amber)">Reported ₦15,000</div></div>
+            <div style="display:flex;gap:4px"><button class="action-btn primary small">✅ Record</button></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Femi</div></div>
+            <div><span class="status-badge status-unpaid">Unpaid</span></div>
+          </div>
+          <div class="payment-row">
+            <div><div class="payment-name">Bola</div></div>
+            <div><div class="payment-amount" style="color:var(--primary)">₦10,000</div><span class="status-badge status-part">Part paid</span></div>
+          </div>
+          <button class="action-btn primary small" style="margin-top:8px">✅ Record payment</button>
+        </div>
+
+        <div class="card admin-only">
+          <div class="card-title"><span class="icon">💸</span> Expenditure</div>
+          <div class="ledger-summary" style="grid-template-columns:1fr 1fr">
+            <div class="ledger-stat"><div class="value" style="color:var(--green)">₦95,000</div><div class="label">Collected</div></div>
+            <div class="ledger-stat"><div class="value" style="color:var(--red)">₦72,000</div><div class="label">Spent</div></div>
+          </div>
+          <div style="text-align:center;font-size:14px;font-weight:700;color:var(--green);margin-bottom:8px">Balance: ₦23,000</div>
+          <div class="expense-row">
+            <div><div class="expense-desc">Venue deposit</div><div class="expense-meta">Venue · 15 Jan</div></div>
+            <div class="expense-amount">₦40,000</div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">DJ booking</div><div class="expense-meta">Entertainment · 18 Jan</div></div>
+            <div class="expense-amount">₦20,000</div>
+          </div>
+          <button class="action-btn primary small" style="margin-top:8px">➕ Add expenditure</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🎁</span> Assignments</div>
+          <div class="assignment"><span class="assignment-title">🍰 Birthday cake</span><span class="assignment-qty">×1</span><span class="status-badge status-part">Bought</span></div>
+          <div class="assignment"><span class="assignment-title">📸 Photographer</span><span class="assignment-qty">×1</span><span class="status-badge status-unpaid">Pending</span></div>
+          <div class="assignment"><span class="assignment-title">🥤 Drinks (soft)</span><span class="assignment-qty">×2</span><span class="status-badge status-reported">Bringing</span></div>
+          <button class="action-btn secondary small" style="margin-top:8px">➕ Add / assign items</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📲</span> WhatsApp Summary</div>
+          <div class="wa-summary">🎂 Joel's 30th Birthday
+📅 Sat 23 Jan · 4PM
+📍 The Place, Ikeja
+
+✅ 9 Going · 🤔 2 Maybe
+💰 7 of 12 fully paid
+
+🔗 baseda.app/p/j30bday</div>
+          <button class="wa-btn">📤 Share to WhatsApp</button>
+        </div>
+
+        <div style="height:16px"></div>
+      </div>
+      <div class="bottom-bar">
+        <div class="nav-item active"><div class="nav-icon">🏠</div>Event</div>
+        <div class="nav-item"><div class="nav-icon">👥</div>Guests</div>
+        <div class="nav-item"><div class="nav-icon">💰</div>Money</div>
+        <div class="nav-item"><div class="nav-icon">🎁</div>Items</div>
+        <div class="nav-item"><div class="nav-icon">📤</div>Share</div>
+      </div>
+    </div>
+
+    <!-- ===== MEMBER VIEW ===== -->
+    <div id="view-member" style="display:none">
+      <div class="header">
+        <h1>🎂 Joel's 30th Birthday</h1>
+        <div class="subtitle">Saturday, 23 January 2027 · Ikeja, Lagos</div>
+        <div class="role-badge">👤 Member</div>
+      </div>
+      <div class="content">
+
+        <div class="notice">🔔 What changed: Venue confirmed as The Place, Ikeja</div>
+
+        <div class="card" style="border:2px solid var(--primary);background:var(--primary-light)">
+          <div class="card-title"><span class="icon">📌</span> Your Assignments</div>
+          <div class="assignment"><span class="assignment-title">🥤 Drinks (soft)</span><span class="assignment-qty">×2</span><button class="claim-btn claimed">✅ Bringing</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📋</span> Event Details</div>
+          <div class="detail-row"><span class="detail-label">Date</span><span class="detail-value">Sat 23 Jan 2027</span></div>
+          <div class="detail-row"><span class="detail-label">Time</span><span class="detail-value">4:00 PM</span></div>
+          <div class="detail-row"><span class="detail-label">Venue</span><span class="detail-value">The Place, Ikeja 📍</span></div>
+          <div class="detail-row"><span class="detail-label">Dress code</span><span class="detail-value">White & Gold</span></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📊</span> Your RSVP</div>
+          <div class="rsvp-bar">
+            <div class="rsvp-pill active-going" onclick="this.parentElement.querySelectorAll('.rsvp-pill').forEach(p=>p.className='rsvp-pill');this.className='rsvp-pill active-going'">✅ Going</div>
+            <div class="rsvp-pill" onclick="this.parentElement.querySelectorAll('.rsvp-pill').forEach(p=>p.className='rsvp-pill');this.className='rsvp-pill active-maybe'">🤔 Maybe</div>
+            <div class="rsvp-pill" onclick="this.parentElement.querySelectorAll('.rsvp-pill').forEach(p=>p.className='rsvp-pill');this.classList.add('active-going');this.style.borderColor='var(--red)';this.style.color='var(--red)';this.style.background='var(--red-bg)'">❌ Not going</div>
+          </div>
+          <div class="rsvp-count">9 Going · 2 Maybe · 1 Not going</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">💰</span> Contribution</div>
+          <div class="contrib-amount">₦15,000</div>
+          <div class="contrib-purpose">🎯 For venue booking, food, drinks, cake and decorations for Joel's 30th surprise party</div>
+          <div class="bank-details">
+            <div class="bank-row"><span class="bank-label">Bank</span><span class="bank-value">GTBank</span></div>
+            <div class="bank-row"><span class="bank-label">Account</span><span class="bank-value">Damilola Adeyemi</span></div>
+            <div class="bank-row"><span class="bank-label">Number</span><span class="bank-value">0123456789 <button class="copy-btn">Copy</button></span></div>
+          </div>
+          <div style="margin-top:12px;padding:10px;background:var(--amber-bg);border-radius:8px;display:flex;align-items:center;justify-content:space-between">
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--amber)">Your status</div>
+              <div style="font-size:14px;font-weight:700;color:var(--amber)">Reported — awaiting confirmation</div>
+            </div>
+            <span class="status-badge status-reported">Reported</span>
+          </div>
+          <button class="ive-paid reported">⏳ I've paid (sent — waiting for Admin)</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">📃</span> Payments List</div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">7 of 12 fully paid</div>
+          <div class="payment-row"><span class="payment-name">Chidi</span><span class="status-badge status-fully">Fully paid</span></div>
+          <div class="payment-row"><span class="payment-name">Nkechi</span><span class="status-badge status-fully">Fully paid</span></div>
+          <div class="payment-row"><span class="payment-name">Bola</span><span class="payment-amount" style="color:var(--primary)">Paid ₦10,000</span></div>
+          <div class="payment-row"><span class="payment-name">Dami</span><span class="status-badge status-fully">Fully paid</span></div>
+          <div class="payment-row"><span class="payment-name">Lekan</span><span class="status-badge status-fully">Fully paid</span></div>
+          <div style="font-size:11px;color:var(--text-secondary);text-align:center;padding:6px">+ 2 more</div>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <button class="action-btn secondary small" style="flex:1">📄 PDF</button>
+            <button class="action-btn secondary small" style="flex:1">📊 CSV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">💸</span> Expenditure</div>
+          <div class="ledger-summary" style="grid-template-columns:1fr 1fr 1fr">
+            <div class="ledger-stat"><div class="value" style="font-size:13px;color:var(--green)">₦95,000</div><div class="label">Collected</div></div>
+            <div class="ledger-stat"><div class="value" style="font-size:13px;color:var(--red)">₦72,000</div><div class="label">Spent</div></div>
+            <div class="ledger-stat"><div class="value" style="font-size:13px;color:var(--green)">₦23,000</div><div class="label">Balance</div></div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">Venue deposit</div><div class="expense-meta">Venue · 15 Jan</div></div>
+            <div class="expense-amount">₦40,000</div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">DJ booking</div><div class="expense-meta">Entertainment · 18 Jan</div></div>
+            <div class="expense-amount">₦20,000</div>
+          </div>
+          <div class="expense-row">
+            <div><div class="expense-desc">Cake order <span class="edited-label">Edited</span></div><div class="expense-meta">Food · 19 Jan</div></div>
+            <div class="expense-amount">₦12,000</div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:6px">
+            <button class="action-btn secondary small" style="flex:1">📄 PDF</button>
+            <button class="action-btn secondary small" style="flex:1">📊 CSV</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🎁</span> All Assignments</div>
+          <div class="assignment"><span class="assignment-title">🍰 Birthday cake</span><span class="assignment-qty">×1</span><span class="status-badge status-part">Claimed</span></div>
+          <div class="assignment"><span class="assignment-title">🎈 Balloons & decor</span><span class="assignment-qty">×1</span><span class="status-badge status-fully">Delivered</span></div>
+          <div class="assignment"><span class="assignment-title">📸 Photographer</span><span class="assignment-qty">×1</span><button class="claim-btn">I'll bring this</button></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span class="icon">🗳️</span> Polls</div>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">Best venue option?</div>
+          <div class="poll-option"><div class="poll-radio checked"></div><span class="poll-label">The Place, Ikeja</span><span class="poll-count">7</span></div>
+          <div class="poll-bar-bg"><div class="poll-bar" style="width:70%"></div></div>
+          <div class="poll-option"><div class="poll-radio"></div><span class="poll-label">Lekki Leisure</span><span class="poll-count">3</span></div>
+          <div class="poll-bar-bg"><div class="poll-bar" style="width:30%"></div></div>
+        </div>
+
+        <div style="height:16px"></div>
+      </div>
+      <div class="bottom-bar">
+        <div class="nav-item active"><div class="nav-icon">🏠</div>Event</div>
+        <div class="nav-item"><div class="nav-icon">👥</div>Guests</div>
+        <div class="nav-item"><div class="nav-icon">💰</div>Money</div>
+        <div class="nav-item"><div class="nav-icon">🎁</div>Items</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showRole(role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
+  event.target.closest('.role-btn').classList.add('active');
+  document.getElementById('view-' + role).style.display = 'block';
+}
+</script>
+</body>
+</html>
