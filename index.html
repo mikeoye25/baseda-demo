@@ -68,17 +68,41 @@ P=[["Dami","Owner","g",15000],["Lekan","Admin","g",15000],["Joel","Member","g",0
 X=[["Venue deposit","Venue","15 Jan",40000,0,"Venue"],["DJ booking","Entertainment","18 Jan",20000,0,"DJ & entertainment"],["Cake order","Food","19 Jan",12000,1,"Food, cake & drinks"]];B=[["Venue",60000],["Food, cake & drinks",70000],["DJ & entertainment",30000],["Decor",15000]];
 I=[{n:"Birthday cake",q:1,st:"Bought",w:[{n:"Chidi"}]},{n:"Balloons & decor",q:1,st:"Delivered",w:[{n:"Tobi"},{n:"Sade"}]},{n:"Photographer",q:1,st:"Pending",w:[]},{n:"Drinks (soft)",q:2,st:"Bringing",w:[{n:"Timi"},{n:"Bola"},{n:"Ayo"}]}];
 PL={o:[["The Place, Ikeja",7],["Lekki Leisure",3]],v:{}};
-S={mode:"create",tab:"Event",money:true};
+S={mode:"create",tab:"Event",money:true,ev:null};
 CS={i:0,email:"",name:"",title:"Joel’s 30th birthday",date:"2027-01-23",time:"16:00",venue:"The Place, Ikeja",dress:"White and gold",join:"link",amt:"15000",bank:"GTBank",acct:"Damilola Adeyemi",num:"0123456789",purpose:"Venue, food, drinks, cake and decorations",inst:true,paste:"Lekan, lekan@mail.com\nJoel, joel@mail.com\nTimi, timi@mail.com\nayo@mail.com",fl:{"lekan@mail.coma":true,"joel@mail.comx":true},pq:"Best venue option?",po:"The Place, Ikeja\nLekki Leisure",pm:false};
 JS={i:0,email:"",name:"",rs:""};
+EV=[
+{id:0,icon:"\ud83c\udf82",title:"Joel\u2019s 30th birthday",date:"Sat 23 Jan 2027",time:"4:00 PM",venue:"The Place, Ikeja",dress:"White and gold",
+ roles:{Owner:"Dami",Admin:"Lekan",Member:"Timi"},
+ going:8,maybe:2,pending:1,invited:13,paid:"8 of 12",items:"3 of 4 assigned"},
+{id:1,icon:"\ud83d\udc8d",title:"Ayo & Nkechi\u2019s wedding",date:"Sat 15 Mar 2027",time:"11:00 AM",venue:"Grandeur Events, Lekki",dress:"Coral and cream",
+ roles:{Owner:"Ayo",Admin:"Timi",Member:"Dami"},
+ going:34,maybe:8,pending:12,invited:54,paid:"22 of 48",items:"5 of 9 assigned"}
+];
 }
 function toast(t){var e=$("toast");e.textContent=t;e.className="s";clearTimeout(toast.h);toast.h=setTimeout(function(){e.className=""},1800)}
 function stat(p){return p.x?"Exempt":p.p>=p.a?"Fully paid":p.p>0?"Partly paid":p.rep?"Reported":"Not paid"}
 function tot(){var c=P.filter(function(p){return!p.x}),r=0,rp=0,f=0,ex=0;c.forEach(function(p){r+=p.p;ex+=p.a;if(p.rep&&p.p<p.a)rp+=p.a;if(p.p>=p.a)f++});return{n:c.length,exp:ex,rec:r,rep:rp,out:ex-r,full:f,spent:X.reduce(function(a,x){return a+x[3]},0)}}
 function find(n){return P.filter(function(p){return p.n==n})[0]}
+/* ---------- home view ---------- */
+function homeView(role){
+var me=ME[role],h="";
+h+='<h2>Hi '+me+'</h2><p>Your events</p>';
+EV.forEach(function(ev,idx){
+var myRole="";for(var k in ev.roles){if(ev.roles[k]==me){myRole=k;break}}
+if(!myRole)return;
+var roleLabel=myRole=="Owner"?"\ud83d\udc51 Owner":myRole=="Admin"?"\ud83d\udee1\ufe0f Admin":"\ud83d\udc64 Member";
+h+='<button class="sec" style="cursor:pointer;text-align:left;width:100%" data-a="openev" data-v="'+idx+'">';
+h+='<div style="display:flex;justify-content:space-between;align-items:start"><div><b style="font-size:16px">'+ev.icon+' '+ev.title+'</b><br><span style="font-size:13px;color:var(--mut)">'+ev.date+' \u00b7 '+ev.time+'</span></div><span class="tag">'+roleLabel+'</span></div>';
+h+='<div class="stats"><div><b>'+ev.going+'</b><span>Going</span></div><div><b>'+ev.maybe+'</b><span>Maybe</span></div><div><b>'+ev.invited+'</b><span>Invited</span></div></div>';
+h+='</button>';
+});
+h+='<button class="btn" data-t="Create event flow">\u2795 Create new event</button>';
+return'<div class="scroll">'+h+'</div>';
+}
 /* ---------- event views ---------- */
 function evView(role){
-var me=find(ME[role]),adm=role!="Member",T=tot(),h="",tab=S.tab,RS={g:"✅",m:"🤔",n:"❌",p:"⏳"};
+var me=find(ME[role]),adm=role!="Member",T=tot(),h='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><button class="ghost" data-a="goHome" style="padding:2px 6px;font-size:18px">\u2039</button><span style="font-size:13px;color:var(--mut)">All events</span></div>',tab=S.tab,RS={g:"✅",m:"🤔",n:"❌",p:"⏳"};
 var cnt=function(k){return P.filter(function(p){return p.rs==k}).length};
 if(tab=="Event"){
  h+='<div><h2>🎂 Joel’s 30th birthday</h2><p>Saturday, 23 January 2027 · Ikeja, Lagos</p></div><div><span class="tag">'+(role=="Owner"?"👑 Owner":role=="Admin"?"🛡️ Admin (co-organizer)":"👤 Member")+'</span></div>';
@@ -129,7 +153,7 @@ var F=[
 {n:"Screen 9: paste a list. Mark co-organizers as Admin and anyone who shouldn’t pay as Exempt. The preview shows the name each email will appear as. Everyone in the event will see these names and emails. Anyone left without a name is asked for one when they first sign in.",h:function(){return'<h2>Who’s invited?</h2><div><label for="pp">Paste names and emails</label><textarea id="pp">'+esc(CS.paste)+'</textarea></div><p>One person per line. Surprise for someone? Leave them out and don’t share the link with them.</p><div id="pl"></div>'},bind:function(){var t=$("pp");function up(){CS.paste=t.value;var ps=people();$("pl").innerHTML=ps.length?ps.map(function(p){return'<div class="person"><span class="av">'+esc(p.s[0].toUpperCase())+'</span><div><b>'+esc(p.s)+'</b><small>'+esc(p.e)+'</small></div>'+(p.l?"":'<span class="tag">name later</span>')+'<label class="chk" style="font-size:12px;margin:0"><input type="checkbox" data-f="a" value="'+esc(p.e)+'"'+(CS.fl[p.e+"a"]?" checked":"")+'>Admin</label><label class="chk" style="font-size:12px;margin:0"><input type="checkbox" data-f="x" value="'+esc(p.e)+'"'+(CS.fl[p.e+"x"]?" checked":"")+'>Exempt</label></div>'}).join(""):'<div class="empty">No valid emails yet.</div>'}t.oninput=up;$("pl").onchange=function(e){var c=e.target;if(c.dataset&&c.dataset.f)CS.fl[c.value+c.dataset.f]=c.checked};up()},cta:"Review",ok:function(){return 1}},
 {n:"Screen 10: one last look before anything is created.",h:function(){return'<h2>Ready to create?</h2><div class="sec"><div class="kv"><span>Event</span><b>'+esc(CS.title)+'</b></div><div class="kv"><span>When</span><b>'+esc(fd())+', '+CS.time+'</b></div><div class="kv"><span>Venue</span><b>'+esc(CS.venue)+'</b></div><div class="kv"><span>Join</span><b>'+(CS.join=="link"?"Anyone with the link":"Invite-only")+'</b></div><div class="kv"><span>Contribution</span><b>'+N(Number(CS.amt)||0)+' each</b></div><div class="kv"><span>Invited</span><b>'+people().length+' people</b></div><div class="kv"><span>Polls</span><b>'+(CS.pq?1:0)+'</b></div><div class="kv"><span>Co-organizers · exempt</span><b>'+people().filter(function(p){return CS.fl[p.e+"a"]}).length+' · '+people().filter(function(p){return CS.fl[p.e+"x"]}).length+'</b></div></div>'},cta:"Create event",ok:function(){return 1}},
 {n:"Screen 11: nothing is emailed here, so the organizer decides who gets the link.",h:function(){return'<h2>Event created</h2><p>Share this link in your WhatsApp group.</p><div class="sec"><div class="kv"><span>Link</span><b>'+LINK+'</b></div><div style="font-size:14px;line-height:1.7">🎂 '+esc(CS.title)+'<br>📅 '+esc(fd())+' · '+CS.time+'<br>📍 '+esc(CS.venue)+'<br>🔗 '+LINK+'</div></div>'},cta:"Share to WhatsApp",skip:2,ok:function(){toast("Opens WhatsApp with this message");return 1}},
-{n:"Screen 12: the first Owner dashboard, empty, with the next action in each section.",h:function(){var n=people().length;return'<h2>'+esc(CS.title)+'</h2><p>'+esc(fd())+' · '+esc(CS.venue)+'</p><div class="stats"><div><b>0</b><span>Going</span></div><div><b>0</b><span>Maybe</span></div><div><b>'+(n+1)+'</b><span>Invited</span></div></div><div class="empty"><b style="color:var(--ink)">Money</b><br>Expected '+N((Number(CS.amt)||0)*(n+1))+' · received ₦0.</div><div class="empty"><b style="color:var(--ink)">Items</b><br>Nothing assigned yet. Add the first item.</div><div class="empty"><b style="color:var(--ink)">Polls</b><br>'+(CS.pq?"1 poll ready: "+esc(CS.pq):"No polls yet.")+'</div>'},cta:"Explore the full demo event",ok:function(){S.mode="Owner";S.tab="Event";return 2}}
+{n:"Screen 12: the first Owner dashboard, empty, with the next action in each section.",h:function(){var n=people().length;return'<h2>'+esc(CS.title)+'</h2><p>'+esc(fd())+' · '+esc(CS.venue)+'</p><div class="stats"><div><b>0</b><span>Going</span></div><div><b>0</b><span>Maybe</span></div><div><b>'+(n+1)+'</b><span>Invited</span></div></div><div class="empty"><b style="color:var(--ink)">Money</b><br>Expected '+N((Number(CS.amt)||0)*(n+1))+' · received ₦0.</div><div class="empty"><b style="color:var(--ink)">Items</b><br>Nothing assigned yet. Add the first item.</div><div class="empty"><b style="color:var(--ink)">Polls</b><br>'+(CS.pq?"1 poll ready: "+esc(CS.pq):"No polls yet.")+'</div>'},cta:"Explore the full demo event",ok:function(){S.mode="Owner";S.tab="Event";S.ev=null;return 2}}
 ];
 function crView(){var f=F[CS.i];return'<div class="top"><button class="ghost" data-a="back"'+(CS.i?"":' style="visibility:hidden"')+'>‹ Back</button><div class="bar"><i style="width:'+Math.round((CS.i+1)/F.length*100)+'%"></i></div></div><div class="scroll">'+f.h()+'</div><div class="foot"><button class="btn" data-a="go">'+f.cta+'</button>'+(f.skip?'<button class="ghost" data-a="skip">'+(f.skip==1?"Skip for now":"Go to event")+'</button>':'')+'</div>'}
 /* ---------- join flow ---------- */
@@ -140,21 +164,23 @@ var JF=[
 {n:"Screen 4: name, only if this email has no name yet. Skipped if the organizer already labeled them.",h:function(){return'<h2>What should we call you?</h2><p>This is the name other guests will see.</p><div><label for="jn">Your name</label><input id="jn" placeholder="e.g. Funmi" value="'+esc(JS.name)+'"></div>'},cta:"Continue",ok:function(){var v=$("jn").value.trim();if(!v){$("jn").focus();return 0}JS.name=v;return 1}},
 {n:"Screen 5: RSVP. The guest picks going, maybe or can\u2019t make it.",h:function(){return'<h2>Are you going?</h2><div class="sec"><div class="kv"><span>\ud83c\udf82</span><b>Joel\u2019s 30th birthday</b></div><div class="kv"><span>\ud83d\udcc5</span><b>Sat 23 Jan 2027 \u00b7 4 PM</b></div><div class="kv"><span>\ud83d\udccd</span><b>The Place, Ikeja</b></div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="opt'+(JS.rs=="g"?" on":"")+'" data-a="jrs" data-v="g"><b>\u2705 Going</b><span>I\u2019ll be there</span></button><button class="opt'+(JS.rs=="m"?" on":"")+'" data-a="jrs" data-v="m"><b>\ud83e\udd14 Maybe</b><span>Not sure yet</span></button><button class="opt'+(JS.rs=="n"?" on":"")+'" data-a="jrs" data-v="n"><b>\u274c Can\u2019t make it</b><span>Count me out</span></button></div>'},cta:"Next",ok:function(){if(!JS.rs){toast("Pick one");return 0}return 1}},
 {n:"Screen 6: contribution details. The guest sees how much is expected, what it\u2019s for and the bank details to pay directly.",h:function(){return'<h2>\ud83d\udcb0 Contribution</h2><div class="sec"><div class="kv"><span>Amount</span><b>'+N(AMT)+'</b></div><p>\ud83c\udfaf Venue booking, food, drinks, cake and decorations.</p><div class="kv"><span>Bank</span><b>GTBank</b></div><div class="kv"><span>Account name</span><b>Damilola Adeyemi</b></div><div class="kv"><span>Account number</span><b>0123456789 <button class="sm" data-t="Copied 0123456789">Copy</button></b></div><span class="tag">Part payments allowed</span></div><p>Pay directly, then tap \u201CI\u2019ve paid\u201D inside the event.</p>'},cta:"Got it",ok:function(){return 1}},
-{n:"Screen 7: you\u2019re in! Summary before landing on the Member view.",h:function(){return'<h2>You\u2019re in! \ud83c\udf89</h2><p>You\u2019ve joined Joel\u2019s 30th birthday'+(JS.rs=="g"?" and RSVP\u2019d Going":JS.rs=="m"?" and RSVP\u2019d Maybe":"")+'.</p><div class="sec"><div class="kv"><span>\ud83d\udcc5</span><b>Sat 23 Jan 2027 \u00b7 4 PM</b></div><div class="kv"><span>\ud83d\udccd</span><b>The Place, Ikeja</b></div><div class="kv"><span>\ud83d\udc54</span><b>White and gold</b></div>'+(S.money?'<div class="kv"><span>\ud83d\udcb0</span><b>'+N(AMT)+' to pay</b></div>':'')+'</div><div class="banner">\ud83d\udccc You can change your RSVP, track your payment and see items inside the event.</div>'},cta:"Go to event",ok:function(){S.mode="Member";S.tab="Event";return 2}}
+{n:"Screen 7: you\u2019re in! Summary before landing on the Member view.",h:function(){return'<h2>You\u2019re in! \ud83c\udf89</h2><p>You\u2019ve joined Joel\u2019s 30th birthday'+(JS.rs=="g"?" and RSVP\u2019d Going":JS.rs=="m"?" and RSVP\u2019d Maybe":"")+'.</p><div class="sec"><div class="kv"><span>\ud83d\udcc5</span><b>Sat 23 Jan 2027 \u00b7 4 PM</b></div><div class="kv"><span>\ud83d\udccd</span><b>The Place, Ikeja</b></div><div class="kv"><span>\ud83d\udc54</span><b>White and gold</b></div>'+(S.money?'<div class="kv"><span>\ud83d\udcb0</span><b>'+N(AMT)+' to pay</b></div>':'')+'</div><div class="banner">\ud83d\udccc You can change your RSVP, track your payment and see items inside the event.</div>'},cta:"Go to event",ok:function(){S.mode="Member";S.tab="Event";S.ev=0;return 2}}
 ];
 function jnView(){var f=JF[JS.i];return'<div class="top"><button class="ghost" data-a="jback"'+(JS.i?"":' style="visibility:hidden"')+'>< Back</button><div class="bar"><i style="width:'+Math.round((JS.i+1)/JF.length*100)+'%"></i></div></div><div class="scroll">'+f.h()+'</div><div class="foot"><button class="btn" data-a="jgo">'+f.cta+'</button></div>'}
 /* ---------- shell ---------- */
 function render(){
 $("modes").innerHTML=[["create","Create"],["join","Join"],["Owner","Owner"],["Admin","Admin"],["Member","Member"]].map(function(m){return'<button class="'+(S.mode==m[0]?"on":"")+'" data-a="mode" data-v="'+m[0]+'">'+m[1]+'</button>'}).join("");
-$("phone").innerHTML=S.mode=="create"?crView():S.mode=="join"?jnView():evView(S.mode);
-$("cap").textContent=S.mode=="create"?F[CS.i].n:S.mode=="join"?JF[JS.i].n:CAP[S.mode];
+$("phone").innerHTML=S.mode=="create"?crView():S.mode=="join"?jnView():S.ev===null?homeView(S.mode):evView(S.mode);
+$("cap").textContent=S.mode=="create"?F[CS.i].n:S.mode=="join"?JF[JS.i].n:S.ev===null?"Home: tap an event card to open it. Each person sees only the events they belong to.":CAP[S.mode];
 if(S.mode=="create"&&F[CS.i].bind)F[CS.i].bind();
 }
 document.addEventListener("click",function(e){
 var b=e.target.closest("[data-a],[data-t]");if(!b)return;
 if(b.dataset.t&&!b.dataset.a){toast(b.dataset.t);return}
 var a=b.dataset.a,v=b.dataset.v,m=S.mode,me=ME[m]?find(ME[m]):null;
-if(a=="mode"){S.mode=v;S.tab="Event"}
+if(a=="mode"){S.mode=v;S.tab="Event";S.ev=null}
+else if(a=="openev"){S.ev=Number(v);S.tab="Event"}
+else if(a=="goHome"){S.ev=null}
 else if(a=="tab")S.tab=v;
 else if(a=="rsvp")me.rs=v;
 else if(a=="vote"){PL.o[v][1]++;PL.v[m]=Number(v)}
